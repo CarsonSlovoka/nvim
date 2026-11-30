@@ -3587,6 +3587,8 @@ function commands.setup()
 
       if opts.filetype then
         vim.cmd("set filetype=" .. opts.filetype)
+      elseif bufname then
+        vim.cmd("filetype detect")
       end
 
       if opts.bufhidden then
