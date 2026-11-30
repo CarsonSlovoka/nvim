@@ -19,7 +19,7 @@ end
 
 map({ "n", "v" }, "<leader>/", ':noh<CR>', { desc = ":nohlsearch" })
 map("i", "jk", '<ESC>', { desc = "Exit insert mode with jk" }) -- 如果是無蝦米輸入法也沒關係, 輸入的時候不是直接在nvim所以不會影響到
-map("n", "<leader>ms", ':marks<CR>', { desc = "marks" })
+map("n", "<leader>ms", ':Marks<CR>', { desc = "marks" })       -- https://github.com//CarsonSlovoka/marks-edit.nvim
 
 -- 系統剪貼簿相關
 map({ "n", "v" }, "<leader>y", '"+y', { desc = "Copy to system clipboard" })
