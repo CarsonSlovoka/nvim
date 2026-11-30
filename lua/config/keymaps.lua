@@ -396,7 +396,7 @@ map({ 'n', 'v' }, '<leader>gF', function()
   }
 )
 
-map({ 'n', 'v' }, 'gi',
+map({ 'n', 'v' }, '<leader>gi',
   function()
     local exe = ""
     if vim.uv.os_uname().sysname == "Linux" then
