@@ -4927,11 +4927,6 @@ vim.api.nvim_create_user_command("Align",
       end
     end
 
-    local autoSaveState = require("config.autocmd").autoSave
-    if autoSaveState then
-      require("config.autocmd").autoSave = false
-    end
-
     --local cur_col = vim.fn.col('.') -- vim.api.nvim_win_get_cursor(0)[2] -- :echo col('.') -- vim.fn.col('.') -- 這些都等價
 
     local alignCol = tonumber(config["alignCol"] or vim.fn.col('.')) -- IMPORTANT:  必需要下到上來選取時vim.fn.col('.')才會有用
@@ -4980,9 +4975,6 @@ vim.api.nvim_create_user_command("Align",
           alignCol
         ))
       end
-    end
-    if autoSaveState then
-      require("config.autocmd").autoSave = true
     end
   end,
   {

@@ -1,16 +1,12 @@
 local utils = require("utils.utils")
 
 local M = {
-  autoSave = true,
-  autoReformat = true,
-  -- autoMarkRange = true, -- 改用plugin達成: https://github.com/CarsonSlovoka/vsign.nvim
   callback = function(module) end
 }
 local create_autocmd = vim.api.nvim_create_autocmd
 
 --- FzfLua autocmds 配合fuzzy search很容易找到自動命令來自何處
 local groupName = {
-  autoSave = "carson.autoSave",
   editorconfig = "carson.editorconfig",
   highlightHexColor = "carson.highlightHexColor",
   highlightSpecial = "highlightSpecial",
@@ -35,210 +31,6 @@ function M.setup(opts)
       M[k] = v
     end
   end
-
-  -- print(vim.inspect(M))
-
-  vim.keymap.set("i", "<C-O>", function()
-      if not M.autoSave then
-        return "<C-O>"
-      end
-      -- local orgSetting = M.autoSave
-      M.autoSave = false -- 因為<C-O>會暫時離開Insert模式，就會導致觸發了InsertLeave的事件，這不是我們所期望的，因此就先關閉
-      -- print("🧊", M.autoSave)
-      vim.defer_fn(function()
-        -- M.autoSave = orgSetting -- 可行，但是多此一舉
-        M.autoSave = true
-        -- print("🔥", M.autoSave)
-      end, 50)
-      return "<C-O>"
-    end,
-    {
-      desc = "若AutoSave開啟，則暫時關閉後再開啟. 並執行預設行為: execute one command, return to Insert mode",
-      noremap = false, -- 允許遞歸映射以執行原始 <C-O> 行為
-      expr = true,
-    }
-  )
-
-  local last_insert_time = 0 -- 用於延遲存檔用, 如果中途有在編輯就不會存檔
-  vim.api.nvim_create_autocmd("InsertEnter", {
-    pattern = "*",
-    callback = function()
-      last_insert_time = vim.fn.reltimefloat(vim.fn.reltime())
-      -- print("last_insert_time 已更新: ", last_insert_time)
-    end,
-  })
-
-  -- 設定 autocmd，當離開 buffer 時自動存檔
-  vim.api.nvim_create_autocmd('BufLeave', {
-    group = groupName.autoSave,
-    pattern = '*',
-    callback = function()
-      if vim.fn.bufname() == '' then
-        -- 例如透過 CTRL-W_n 則不觸發
-        return
-      end
-      if vim.bo.modified and vim.bo.modifiable and vim.bo.buftype == '' then
-        vim.cmd('write')
-        vim.notify(
-          string.format("%s Buffer %q saved before leaving.", os.date("%Y-%m-%d %H:%M:%S"), vim.fn.bufname()),
-          vim.log.levels.INFO
-        )
-      end
-    end,
-  })
-
-  create_autocmd(
-    {
-      -- "TextChanged", -- 如果用x, ce, undo, redo...也會觸發 -- 不要新增，否則redo會因為儲檔後無法復原
-      "InsertLeave",
-    },
-    {
-      pattern = "*",
-      -- command="silent write"
-      group = groupName.autoSave,
-      callback = function()
-        if not M.autoSave then
-          return
-        end
-
-        local buf = vim.api.nvim_get_current_buf() -- 避免中途會切換到其它的檔案, 記錄Leave時的buf
-        local filename = vim.fn.expand("%:t")
-        local cur_file_path = vim.fn.expand("%")   -- 當前文件路徑
-
-        -- 使用 vim.defer_fn 延遲 2.5 秒執行
-        vim.defer_fn(function()
-          local cur_time = vim.fn.reltimefloat(vim.fn.reltime())
-          if cur_time - last_insert_time >= 2.5 then -- 如果這2.5秒內又進入編輯，就不會觸發保存，如此就可以避免立即儲檔的不便
-            -- print(cur_time, last_insert_time)
-
-            if filename == "" then
-              -- 表示當前的檔案可能是No Name，也就是臨時建出來尚未決定名稱的檔案
-              return
-            end
-
-            if not vim.api.nvim_buf_is_valid(buf) then
-              return
-            end
-
-            if not vim.api.nvim_get_option_value("modifiable", { buf = buf }) then -- 這是能不能編輯，至於是不是readonly不能用這個判斷，有可能是可以編輯，但是為readonly(不能儲)
-              -- 👆 以上如果buf不在了，使用就會得到問題，所以要先用: nvim_buf_is_valid 來檢查
-              -- 不可編輯 (但是否唯讀然未知)
-              return
-            end
-
-            -- :lua print(vim.bo[vim.api.nvim_get_current_buf()].readonly)
-            -- local bufnr = vim.api.nvim_get_current_buf()
-            -- if vim.bo[bufnr].readonly then -- vim.bo.readonly 如果只需要判斷當前的buf，則如此即可
-            if vim.bo.readonly then
-              -- 唯讀檔也不動作
-              return
-            end
-
-            -- 獲取當前緩衝區的 buftype
-            -- 因為只有 `buftype` 為空的緩衝區才可以執行 `:write` 命令。如果 `buftype` 為其它值（如 `nofile`、`help`、`prompt` 等），應該跳過保存操作
-            -- local buftype = vim.api.nvim_buf_get_option(0, "buftype"  )
-            local buftype = vim.api.nvim_get_option_value("buftype", { buf = buf })
-
-            -- 當 buftype 為空時才執行保存: 你可以嘗試用telescope的輸入視窗用insert，此時的buftype是prompt就不是空的
-            if buftype == "" and
-                vim.bo.modified -- 可以曉得是否真的有異動
-            then
-              -- ~~-- 理論上換到其它地方還是可以保存，但目前先用提醒的方式就好(反正如果最後沒有保存nvim還是會要求要動作)~~ 目前已經新增BufLeave, 因此不需要此判斷了
-              -- if cur_file_path ~= vim.fn.expand("%") then
-              --   vim.api.nvim_echo({
-              --     { "⚠️ 檔案尚未保存: ", "Normal" },
-              --     { cur_file_path, "@label" },
-              --   }, true, {})
-              --   return
-              -- end
-
-              if M.autoReformat then
-                if vim.bo.filetype == "python" then
-                  vim.cmd("FmtPython --reload=0")
-                  vim.defer_fn(function()
-                    vim.cmd("silent e")
-                  end, 50) -- 要等到InsertLeave才能重載，不然會有錯
-                  return   -- 它是透過外部工具來格式化，會有reload，沒辦法保存tag，所以不需要後續動作
-                elseif vim.bo.filetype == 'javascript' then
-                  if vim.fn.executable("prettier") == 0 then
-                    vim.notify("Unable to format xml, missing formatting tool: `prettier`", vim.log.levels.WARN)
-                  else
-                    -- Tip: 對於附檔名不是js的檔案，可以用--parser來告知: `prettier -w my.jxa --parser babel` 也可以寫在 prettierrc 用 overrides 的方式
-                    -- ❌ ~~prettier -w my.jxa --parser javascript~~ 新的版本, 用的是babel
-                    local cmd = string.format("!prettier -w %s --parser babel", cur_file_path)
-                    vim.cmd(cmd)
-                    vim.cmd("e!")
-                    vim.api.nvim_echo({
-                      { os.date("%Y-%m-%d %H:%M:%S") .. " do format with command: ", "Normal" },
-                      { cmd,                                                         "@label" },
-                    }, false, {})
-                  end
-                  return
-                elseif vim.bo.filetype == 'xml' then
-                  if vim.fn.executable("xmlstarlet") == 0 then
-                    vim.notify("Unable to format xml, missing formatting tool: `xmlstarlet`", vim.log.levels.WARN)
-                  else
-                    vim.cmd("%!xmlstarlet fo")
-                    vim.cmd("silent w")
-                    vim.api.nvim_echo({
-                      { os.date("%Y-%m-%d %H:%M:%S") .. " do format with command: ", "Normal" },
-                      { '%!xmlstarlet fo',                                           "@label" },
-                    }, false, {})
-                  end
-                  return
-                end
-              end
-
-              -- 先手動觸發 BufWritePre 自動命令 (去除多餘的空白、格式化、保存tag等等)
-              vim.api.nvim_exec_autocmds("BufWritePre", {
-                pattern = cur_file_path
-              })
-
-              vim.cmd("silent write") -- 如果文件是被外部工具改變這時候用write就會被尋問是否要載入
-              vim.notify(
-                string.format("%s %s saved.", os.date("%Y-%m-%d %H:%M:%S"), cur_file_path),
-                vim.log.levels.INFO
-              )
-              -- vim.api.nvim_input("i<ESC>") -- 手動觸發再離開，為了讓`^標籤可以不被lsp格式化影響
-              vim.api.nvim_input("i<ESC>m^") -- 直接再執行m^來加入最後使用i的位置 -- ⚠️ 其它的command如果跑出來i可能是此導致
-
-              -- elseif not vim.bo.modified then
-              --  vim.notify("未檢測到變更，跳過保存", vim.log.levels.DEBUG)
-              -- else
-              --  vim.notify(string.format("跳過保存，因為 buftype 為 '%s'", buftype), vim.log.levels.WARN)
-            end
-          end
-        end, 2500)
-      end,
-    }
-  )
-
-  -- -- https://vi.stackexchange.com/a/44191/31859
-  -- local begin_visual_position
-  -- vim.api.nvim_create_autocmd("ModeChanged", {
-  --   pattern = { "*:[vV\x16]*" },
-  --   callback = function()
-  --   end,
-  --   desc = "VisualEnter 標記開始選取的位置"
-  -- })
-  --
-  -- vim.api.nvim_create_autocmd("ModeChanged", {
-  --   pattern = { "[vV\x16]*:*" },
-  --   callback = function()
-  --     if M.autoMarkRange then
-  --       local cur_pos = vim.api.nvim_win_get_cursor(0)
-  --       vim.normal("normal! `<")
-  --
-  --       -- https://github.com/CarsonSlovoka/nvim/blob/ea6d7d9c684410ec75ec594de874491e46f26796/lua/config/sign_define.lua#L36-L45
-  --       local sd = require("config.sign_define")
-  --       local sign_id = vim.api.nvim_create_namespace(sd.group .. "_>")
-  --       local line = vim.api.nvim_win_get_cursor(0)[1]
-  --       vim.fn.sign_unplace(sd.group, { buffer = vim.fn.bufnr(), id = sign_id })
-  --       vim.fn.sign_place(sign_id, sd.group, "MarkPin>", vim.fn.bufnr(), { lnum = line })
-  --     end
-  --   end,
-  --   desc = "VisualLeave 標記結束選取的位置"
-  -- })
 
   create_autocmd(
     { "BufRead", "BufNewFile" },
@@ -541,102 +333,6 @@ function M.setup(opts)
     --]]
   end
 
-
-
-  -- trim_trailing_whitespace
-  create_autocmd(
-    "BufWritePre", -- 在寫入前執行的動作
-    {
-      desc = "格式化和去除結尾多餘的space, tab",
-      pattern = "*",
-      callback = function()
-        -- 對於不可修改的檔案，就不做操作，不然嘗試修改會被報錯, 例如: :copen 中想用:w 寫到其它地方就會有問題
-        if not vim.bo.modifiable then
-          return
-        end
-
-        local auto_fmt = M.autoReformat
-            and not (
-              vim.bo.filetype == "python" -- 如果是python用外部工具來格式化
-              or vim.bo.filetype == "sql" -- sql 如果用它的lsp 會遇到錯誤: SQLComplete:The dbext plugin must be loaded for dynamic SQL completion 因此就不使用
-              or vim.bo.filetype == "xml"
-            )
-
-        local support_lsp = false
-        if auto_fmt then
-          -- 檢查是否有LSP客戶端附加到當前的緩衝區
-          local clients = vim.lsp.get_clients({ bufnr = vim.api.nvim_get_current_buf() })
-          for _, client in ipairs(clients) do
-            -- 也就檢查是否有支持格式化的功能
-            if client:supports_method("textDocument/formatting") then
-              support_lsp = true
-              break
-            end
-          end
-
-          -- lsp格式化 和 保存標籤
-          if support_lsp then                                                           -- 這部份是保存標籤，而由於python是用外部工具來格式化，保存標籤的這段不適用它
-            -- 保存當前所有用戶定義的標記 (a-z, A-Z)
-            local marks = vim.fn.getmarklist('%')                                       -- 獲取當前緩衝區的標籤 -- 這個只會保存小寫的內容a-Z
-            for char in string.gmatch("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ^.", ".") do -- 大寫的用這樣來取得
-              -- for char in string.gmatch("[0-9A-Z]", ".") do -- ❌ 這是錯的，這也只會得到: [, 0, 9, A, -, Z, ]
-              -- print(char)
-              local mark = "'" .. char
-              local pos = vim.fn.getpos(mark)
-              -- lua print(vim.inspect(vim.fn.getpos("'^")))
-              -- 如果標籤有效（pos[2] 是行號，pos[3] 是列號）
-              if pos[2] ~= 0 or pos[3] ~= 0 then
-                -- marks[mark] = pos
-                table.insert(marks, {
-                  mark = mark,
-                  pos = pos,
-                })
-              end
-            end
-            --[[ 顯式處理特殊標籤 '^ 和 '. 似乎沒有效，改用vim.api.nvim_input("i<ESC>")的方式來觸發`^
-            for _, mark in ipairs({ "'^", "'." }) do
-              local pos = vim.fn.getpos(mark)
-              if pos[2] ~= 0 or pos[3] ~= 0 then
-                marks[mark] = pos
-              end
-            end
-            --]]
-            -- print(vim.inspect(marks))
-
-            -- vim.cmd("FmtPython") -- 不能再這邊格式化，因為裡面也會save, 這樣會導致一直有BufWritePre
-
-            vim.lsp.buf.format({
-              async = false,
-              timeout_ms = 3000,
-            })
-            local fmt_msg = string.format("%s lsp.buf.format done", os.date("%Y-%m-%d %H:%M:%S"))
-            vim.notify(fmt_msg, vim.log.levels.INFO)
-
-            -- 恢復標籤
-            for _, mark in ipairs(marks) do
-              -- if mark.mark:match("^'[0-9a-zA-Z^.]") then
-              --   vim.fn.setpos(mark.mark, mark.pos)
-              -- end
-              vim.fn.setpos(mark.mark, mark.pos)
-            end
-          else
-            vim.notify("No LSP formatter available for current file, skipping format. Turn off msg `:SetAutFmt 0`",
-              vim.log.levels.WARN)
-          end
-        end
-
-        if not auto_fmt or not support_lsp or vim.bo.filetype == "sh" then
-          -- 如果有格式化，多餘的空白，應該都會被除掉，所以這個動作只需要在沒有格式化的文件使用即可
-          -- 其實就是使用vim的取代%s/.../...
-          -- \s\+  \s+ 任意空白字符(空格, 制表符等)一個或多個
-          -- 取代為空白
-          -- e flags, 如果發生錯誤的時候不報錯
-          vim.cmd([[%s/\s\+$//e]])
-        end
-      end
-    }
-  )
-
   local predefined_extensions = {
     -- 以下內容定義在vim.filetype.add({...})之中
     birdfont = true,
@@ -841,23 +537,12 @@ function M.setup(opts)
         end
         vim.lsp.completion.enable(true, client.id, args.buf, { autotrigger = true })
       end
-      -- -- Auto-format ("lint") on save.
-      -- -- Usually not needed if server supports "textDocument/willSaveWaitUntil".
-      -- if not client:supports_method('textDocument/willSaveWaitUntil')
-      --     and client:supports_method('textDocument/formatting') then
-      --   vim.api.nvim_create_autocmd('BufWritePre', {
-      --     group = vim.api.nvim_create_augroup('my.lsp', { clear = false }),
-      --     buffer = args.buf,
-      --     callback = function()
-      --       vim.lsp.buf.format({ bufnr = args.buf, id = client.id, timeout_ms = 1000 })
-      --     end,
-      --   })
-      -- end
     end,
   })
 
   vim.g.cmplistauto = 0 -- :help completefunc
   vim.api.nvim_create_autocmd('InsertCharPre', {
+    desc = "僅用於想要打字可自動就觸發: <C-x><C-u> 才需要考慮",
     callback = function()
       if vim.g.cmplistauto == 1 then -- ⚠️ 啟用會受到triggerCharacters影響，所以可以先設定為 vim.g.lspcmp = 0
         local line = vim.api.nvim_get_current_line()
@@ -1096,67 +781,11 @@ vim.api.nvim_create_user_command('Cf', cf_execute, {
 })
 
 
-vim.api.nvim_create_user_command(
-  "ToggleFMT",
-  function()
-    M.autoReformat = not M.autoReformat
-    vim.notify("autoReformat: " .. vim.inspect(M.autoReformat), vim.log.levels.INFO)
-  end,
-  { desc = "切換自動格式化" }
-)
-
-
-vim.api.nvim_create_user_command(
-  "SetAutoFmt",
-  function(args)
-    M.autoReformat = args.fargs[1] == "1"
-    vim.notify("autoReformat: " .. vim.inspect(M.autoReformat), vim.log.levels.INFO)
-  end,
-  {
-    nargs = 1,
-    complete = function()
-      return {
-        "1",
-        "0"
-      }
-    end,
-    desc = "enable autoReformat"
-  }
-)
-
-vim.api.nvim_create_user_command(
-  "SetAutoSave",
-  function(args)
-    if args.fargs[1] == "-" then
-      -- toggle
-      M.autoSave = not M.autoSave
-    else
-      M.autoSave = args.fargs[1] == "1"
-    end
-    vim.notify("autoSave: " .. vim.inspect(M.autoSave), vim.log.levels.INFO)
-  end,
-  {
-    nargs = 1,
-    complete = function() -- complete 不能直接回傳一個table，一定要用一個function來包裝
-      return {
-        "1",
-        "0",
-        "-",
-      }
-    end,
-    desc = "enable autoSave"
-  }
-)
-
 vim.api.nvim_create_autocmd({ "BufWritePre" },
   {
     -- buf = buf,
     desc = "call equalprg for fmt",
     callback = function()
-      if not M.autoReformat then
-        return
-      end
-
       -- 當有lsp時，以lsp的格式化為主, 就不使用equalprg, 避免做兩次
       local client = vim.lsp.get_clients({ bufnr = 0 })[1]
       if client and client:supports_method('textDocument/formatting') then
