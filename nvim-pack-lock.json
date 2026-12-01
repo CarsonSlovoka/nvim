@@ -69,7 +69,7 @@
       "src": "https://github.com/brianhuster/live-preview.nvim"
     },
     "lsdo.nvim": {
-      "rev": "23904cf7debb274177ad291b9ecd7e1c325b48e6",
+      "rev": "1b05f654216a3fce862e3c513ed6414de79aefe6",
       "src": "https://github.com/CarsonSlovoka/lsdo.nvim"
     },
     "lualine.nvim": {
