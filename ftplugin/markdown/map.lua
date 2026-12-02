@@ -16,13 +16,14 @@ end
 -- map('n', '<C-H>1', 'i# <ESC>a') -- ctrl+h不區分大小寫
 for i = 1, 6 do
   local hashes = string.rep("#", i)
+  -- <C-h> 會和 backspace 有衝突, C-3 可以聯想到 C-#
   map('n',
-    '<C-H>' .. i,
+    '<C-3>' .. i,
     'i' .. hashes .. ' ', -- 最後多補上一個空白
     { desc = "insert <h" .. i .. ">" }
   )
   map('i',
-    '<C-H>' .. i,
+    '<C-3>' .. i,
     hashes .. ' ',
     { desc = "insert <h" .. i .. ">" }
   )
