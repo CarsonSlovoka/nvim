@@ -42,8 +42,10 @@ map({ "v" }, "<leader>+Y", function()
 map({ "n", "x" }, "<leader>d", '"+d', { desc = "The cut content will also be retained in the system clipboard" })
 
 -- map("i", "<C-h>", '<C-o>b', { desc = "<C-Left>" }) -- 用C-o的效果不好
-map({ "i", "x" }, "<C-h>", '<C-Left>', { desc = "<C-Left>" })
-map({ "i", "x" }, "<C-l>", '<C-Right>', { desc = "<C-Right>" })
+-- map({ "i", "x" }, "<C-h>", '<C-Left>', { desc = "<C-Left>" }) -- 這個是預設的backspace功能. 如果caps lock設定成ctrl鍵, 用C-h來當backspace會有優勢
+-- map({ "i", "x" }, "<C-l>", '<C-Right>', { desc = "<C-Right>" }) -- 沒有衝突, 但是應該C-h改成<C-g>h所以也一併調整
+map({ "i", "x" }, "<C-g>h", '<C-Left>', { desc = "<C-Left>" })
+map({ "i", "x" }, "<C-g>l", '<C-Right>', { desc = "<C-Right>" })
 
 -- map("i", "<C-S-h>", '<Left>', { desc = "move left" })
 map("i", "<A-h>", '<Left>', { desc = "move left" })
