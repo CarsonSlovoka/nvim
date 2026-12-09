@@ -5979,6 +5979,129 @@ end, {
   desc = "expand('%p') . ':' . line('.') . ':' . col('.')",
 })
 
+
+--- 使用 Tree-sitter highlights 收集註解範圍
+local function collect_comments_ts(buf, lang, root)
+  local highlights = vim.treesitter.query.get(lang, 'highlights')
+  if not highlights then
+    return nil
+  end
+
+  local matches = {}
+  for id, node in highlights:iter_captures(root, buf) do
+    local capture = highlights.captures[id]
+    if capture == 'comment' or capture == 'comment.documentation' then
+      matches[#matches + 1] = { node:range(true) }
+    end
+  end
+
+  -- 依起始位元組排序。同起點時，外層範圍排在前面。
+  table.sort(matches, function(a, b)
+    if a[3] == b[3] then
+      return a[6] > b[6]
+    end
+    return a[3] < b[3]
+  end)
+
+  -- 同一段註解可能同時被多個 capture 標記。
+  local ranges = {}
+  local last_end = -1
+
+  for _, match in ipairs(matches) do
+    local sr, sc, start_byte, er, ec, end_byte = unpack(match)
+    if start_byte >= last_end and start_byte < end_byte then
+      ranges[#ranges + 1] = { sr, sc, er, ec }
+      last_end = end_byte
+    end
+  end
+
+  return ranges
+end
+
+--- 使用 Vim syntax 收集註解範圍（支援單行與多行）
+local function collect_comments_syntax(buf)
+  local ranges = {}
+  local line_count = vim.api.nvim_buf_line_count(buf)
+  local in_comment = false
+  local start_row, start_col
+
+  local function is_comment(lnum, col)
+    local id = vim.fn.synID(lnum, col, 1)
+    if id == 0 then return false end
+    local name = vim.fn.synIDattr(id, 'name') or ''
+    return name:lower():find('comment') ~= nil
+  end
+
+  for lnum = 1, line_count do
+    local line_byte_len = vim.fn.col({ lnum, '$' }) - 1
+
+    for col = 1, line_byte_len do
+      local is_com = is_comment(lnum, col)
+      if is_com and not in_comment then
+        in_comment = true
+        start_row = lnum - 1
+        start_col = col - 1
+      elseif not is_com and in_comment then
+        in_comment = false
+        ranges[#ranges + 1] = { start_row, start_col, lnum - 1, col - 1 }
+      end
+    end
+
+    -- 處理行尾結束的註解（避免把下一行的開頭誤算進去）
+    if in_comment then
+      local next_is_comment = false
+      if lnum < line_count then
+        next_is_comment = is_comment(lnum + 1, 1)
+      end
+      if not next_is_comment then
+        in_comment = false
+        ranges[#ranges + 1] = { start_row, start_col, lnum - 1, line_byte_len }
+      end
+    end
+  end
+
+  -- 檔案結尾仍在註解中
+  if in_comment then
+    local last_len = vim.fn.col({ line_count, '$' }) - 1
+    ranges[#ranges + 1] = { start_row, start_col, line_count - 1, last_len }
+  end
+
+  return ranges
+end
+
+vim.api.nvim_create_user_command('StripComments', function()
+  local buf = vim.api.nvim_get_current_buf()
+  local ranges
+
+  -- 1. 優先嘗試 Tree-sitter
+  local ok, parser = pcall(vim.treesitter.get_parser, buf)
+  if ok and parser then
+    local trees = parser:parse()
+    local tree = trees and trees[1]
+    if tree then
+      ranges = collect_comments_ts(buf, parser:lang(), tree:root())
+    end
+  end
+
+  -- 2. 沒有 Tree-sitter 時改用 Vim syntax
+  if not ranges then
+    ranges = collect_comments_syntax(buf)
+  end
+
+  if not ranges or #ranges == 0 then
+    vim.notify('No comments found (or unable to detect)', vim.log.levels.INFO)
+    return
+  end
+
+  -- 從檔尾往前修改，避免座標偏移
+  for i = #ranges, 1, -1 do
+    local sr, sc, er, ec = unpack(ranges[i])
+    vim.api.nvim_buf_set_text(buf, sr, sc, er, ec, { ' ' })
+  end
+end, {
+  desc = 'Remove comments using Tree-sitter (fallback to Vim syntax)'
+})
+
 -- print(vim.inspect(get_font_map()))
 
 return commands
