@@ -699,10 +699,8 @@ function M.setup(opts)
     callback = function()
       -- vim.highlight is deprecated. Feature will be removed in Nvim 2.0.0
       -- vim.highlight.on_yank({
-      vim.hl.on_yank({
-        higroup = 'IncSearch',
-        timeout = 700,
-      })
+      -- vim.hl.on_yank({ higroup = 'IncSearch', timeout = 700, }) -- 此寫法將在 Nvim 0.14移除
+      vim.hl.hl_op({ higroup = 'IncSearch', timeout = 200 })
     end,
     desc = 'Highlight yanked text',
   })
