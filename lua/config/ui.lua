@@ -68,21 +68,25 @@ local function init_ui2()
         typed_cmd = "cmd",
       },
       cmd = {
-        height = 0.5,
+        -- height = 0.5, -- 和messageopt共用maxheight
       },
       dialog = {
         height = 0.5,
       },
-      msg = {
-        height = 0.3,
-        timeout = 3000,
-      },
+      -- 0.13已經移除, 改用messageopt取代
+      -- msg = {
+      --   height = 0.3,
+      --   timeout = 3000,
+      -- },
       pager = {
         height = 0.5,
       },
     }
   })
 end
+
+vim.opt.messagesopt:append('timeout:3000')
+vim.opt.messagesopt:append('maxheight:30')
 
 function M:setup()
   init_ui2()

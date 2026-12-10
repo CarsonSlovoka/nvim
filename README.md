@@ -44,9 +44,9 @@ nvim -V1 -v
 `nvim --version`
 
 ```
-NVIM v0.12.0
+NVIM v0.13.0
 Build type: Release
-LuaJIT 2.1.1774896198
+LuaJIT 2.1.1795877850
 ```
 
 ## v0.12.0
