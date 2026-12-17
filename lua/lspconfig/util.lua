@@ -1,4 +1,4 @@
-# https://github.com/neovim/nvim-lspconfig/blob/3d97ec4174bcc750d70718ddedabf150536a5891/lua/lspconfig/util.lua#L1C1-L407C9
+-- https://github.com/neovim/nvim-lspconfig/blob/3d97ec4174bcc750d70718ddedabf150536a5891/lua/lspconfig/util.lua#L1C1-L407C9
 
 local validate = vim.validate
 local api = vim.api
