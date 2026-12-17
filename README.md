@@ -27,7 +27,7 @@ brew install neovim
 sudo apt-get install ninja-build gettext cmake unzip curl build-essential
 git clone https://github.com/neovim/neovim.git ~/neovim
 
-git checkout v0.11.0 # a99c469
+git checkout v0.13.0 # 16d7f01
 
 make CMAKE_BUILD_TYPE=RelWithDebInfo
 
