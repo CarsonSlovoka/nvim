@@ -754,7 +754,7 @@ local function setup_normal()
       desc = "insert digraphs",
     }
   )
-  map('n', "Q", ":q<CR>", {})
+  -- map('n', "Q", ":q<CR>", {}) -- 和0.13預設鍵 multicursor 衝突
 
   -- <C-w>c -- 關閉當前窗口
   -- <C-w>o -- 關閉當前以外的窗口(頁籤窗口不算)
