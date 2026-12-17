@@ -367,7 +367,7 @@ windows可以來此頁面: https://github.com/BurntSushi/ripgrep/releases/tag/14
 │   │         └── ~~xcodebuild.nvim~~           -- swift debug相關 (就算要debug swift的專案) e0d54db
 │   │
 │   ├── tools/start/
-│   │         ├── image.nvim                    -- ✅ 使用kitty終端機，能在markdown文件直接看到圖片 ( v1.4.0 446a8a5c )
+│   │         ├── image-preview.nvim            -- ✅ 搭配nvim 0.13開始, 能用kgp協議, ffmpeg等輔助, 顯示png, webp, svg, mermaid, 外部https圖片
 │   │         ├── pantran.nvim                  -- ✅ 翻譯工具, engine: google, deepl, ... ( b87c3ae4 )
 │   │         ├── live-preview.nvim             -- ✅ 即時渲染html, md, svg, ...的結果 2026-03-05 v0.9.6... ( c1fcf75c )
 │   │         └── ccc.nvim                      -- ✅ 取色器 v2.0.3... ( 9d1a256 )
@@ -1420,11 +1420,20 @@ SqlsInsertConnecions " 此為我新增的命令, 新增連線
 mkdir -pv ~/.config/nvim/pack/tools/start/
 ```
 
-### [image.nvim](https://github.com/3rd/image.nvim)
+### [image-preview.nvim](https://github.com/CarsonSlovoka/image-preview.nvim)
 
-```sh
-git clone https://github.com/3rd/image.nvim.git ~/.config/nvim/pack/tools/start/image.nvim
-```
+從nvim 0.13開始, 能用kgp協議, ffmpeg等輔助, 能顯示: 
+
+- png, jpg, ...
+- webp
+- svg
+- mermaid
+- 外部https圖片
+- 剪貼簿圖片
+
+---
+
+在還沒有到nvim0.13前，[image.nvim](https://github.com/3rd/image.nvim) 也是不錯的插件
 
 ### [pantran.nvim](https://github.com/potamides/pantran.nvim)
 

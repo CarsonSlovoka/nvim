@@ -208,7 +208,8 @@ local function install_image()
   )
 end
 
-vim.defer_fn(function()
-  vim.pack.add({ "https://github.com/3rd/image.nvim" })
-  install_image()
-end, 1000)
+-- DEPRECATED: 已被 image-preview.nvim 取代
+-- vim.defer_fn(function()
+--   vim.pack.add({ "https://github.com/3rd/image.nvim" })
+--   install_image()
+-- end, 1000)
