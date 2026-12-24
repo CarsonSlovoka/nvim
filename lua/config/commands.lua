@@ -6104,4 +6104,47 @@ end, {
 
 -- print(vim.inspect(get_font_map()))
 
+vim.api.nvim_create_user_command("ToHalfWidth", function(opts)
+  -- 定義全形轉半形的對照表，可依需求自行增減
+  local map = {
+    ["（"] = "( ",
+    ["）"] = " )",
+    ["："] = ":",
+    ["。"] = ".",
+    ["，"] = ",",
+    ["；"] = ";",
+    ["！"] = "!",
+    ["？"] = "?",
+    -- ["「"] = '"',
+    -- ["」"] = '"',
+    -- ["『"] = "'",
+    -- ["』"] = "'",
+    ["“"] = '"',
+    ["”"] = '"',
+    ["‘"] = "'",
+    ["’"] = "'",
+    ["【"] = "[",
+    ["】"] = "]",
+    ["《"] = "<",
+    ["》"] = ">",
+    -- ["、"] = ",",
+    -- ["～"] = "~",
+    ["　"] = " ", -- 全形空白轉半形空白
+  }
+
+  -- 取得處理的起始與結束行（支援 Visual 選取範圍，預設為整個 buffer）
+  local start_line = opts.line1 - 1
+  local end_line = opts.line2
+  local lines = vim.api.nvim_buf_get_lines(0, start_line, end_line, false)
+
+  for i, line in ipairs(lines) do
+    -- 使用 UTF-8 字元匹配進行替換，避免破壞多位元組中文字
+    lines[i] = line:gsub("[%z\1-\127\194-\244][\128-\191]*", function(char)
+      return map[char] or char
+    end)
+  end
+
+  vim.api.nvim_buf_set_lines(0, start_line, end_line, false, lines)
+end, { range = "%" })
+
 return commands
