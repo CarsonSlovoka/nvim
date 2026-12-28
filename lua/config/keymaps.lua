@@ -422,11 +422,12 @@ map({ 'n' }, '<leader>v', function()
     vim.g.is_simplest_view_mode = not vim.g.is_simplest_view_mode
     local cmd = ""
     if vim.g.is_simplest_view_mode then
+      -- showtabline, ls (laststatus) 這些其實是全局影響的
       cmd =
-      "set nocursorcolumn nocursorline nofoldenable norelativenumber lazyredraw   scl=no     showtabline=0 ls=0 ch=0"
+      "setlocal nocursorcolumn nocursorline nofoldenable norelativenumber lazyredraw   scl=no     showtabline=0 ls=0 ch=0"
     else
       cmd =
-      "set cursorcolumn   cursorline   foldenable   relativenumber   nolazyredraw scl=yes:1 showtabline=1 ls=2 ch=1"
+      "setlocal cursorcolumn   cursorline   foldenable   relativenumber   nolazyredraw scl=yes:1 showtabline=1 ls=2 ch=1"
     end
     vim.cmd(cmd)
   end,
