@@ -160,6 +160,10 @@
       "rev": "5f519dcc16233638ce9d49c35588cb9391e35982",
       "src": "https://github.com/CarsonSlovoka/testing.nvim"
     },
+    "video-preview.nvim": {
+      "rev": "7300079ac8305b7551b53db0823601f5274a6107",
+      "src": "https://github.com/CarsonSlovoka/video-preview.nvim"
+    },
     "vsign.nvim": {
       "rev": "784ffc7c8d3b5e48c2613b354a1fb5373411b722",
       "src": "https://github.com/CarsonSlovoka/vsign.nvim"

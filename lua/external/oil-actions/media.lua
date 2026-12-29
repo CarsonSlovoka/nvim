@@ -9,20 +9,39 @@ local function print_errcode(obj)
     end
   end)
 end
-return {
-  {
-    -- open -a Safari "file:///$(realpath ~/Downloads/my.mp3)"
-    label = "open -a Safari",
-    callback = function(path)
-      local dir = vim.fn.fnamemodify(path, ":h")
-      local file = vim.fn.fnamemodify(path, ":p")
-      local cmd = { "open", "-a", "Safari", "file://" .. file }
-      -- print(vim.inspect(cmd))
-      vim.system(
-        cmd,
-        { text = true, cwd = dir },
-        print_errcode
-      )
-    end,
-  }
-}
+
+local actions = {}
+
+if package.loaded['video-preview'] then
+  table.insert(actions,
+    {
+      label = "VideoPreview",
+      callback = function(path)
+        local file = vim.fn.fnamemodify(path, ":p")
+        vim.cmd("VideoPreview " .. file)
+      end,
+    }
+  )
+end
+
+if vim.uv.os_uname().sysname == "Darwin" then
+  table.insert(actions,
+    {
+      -- open -a Safari "file:///$(realpath ~/Downloads/my.mp3)"
+      label = "open -a Safari",
+      callback = function(path)
+        local dir = vim.fn.fnamemodify(path, ":h")
+        local file = vim.fn.fnamemodify(path, ":p")
+        local cmd = { "open", "-a", "Safari", "file://" .. file }
+        -- print(vim.inspect(cmd))
+        vim.system(
+          cmd,
+          { text = true, cwd = dir },
+          print_errcode
+        )
+      end,
+    }
+  )
+end
+
+return actions
