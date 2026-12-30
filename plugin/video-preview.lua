@@ -1,8 +1,6 @@
 vim.pack.add({ "https://github.com/CarsonSlovoka/video-preview.nvim" })
 -- vim.cmd.packadd("video-preview.nvim")
 
--- require('video-preview').setup({})
-
 require('video-preview').setup({
   -- language = "en",
   language = "zh-TW",
@@ -78,4 +76,10 @@ require('video-preview').setup({
     offset_forward = false,
     offset_reset = '<Bslash>',
   },
+  speed = { min = 0.1, max = 8, initial = 1, step = 0.25 },
 })
+
+local video = require('video-preview')
+vim.keymap.set('n', '<leader>gx', function()
+  video.open_under_cursor({ audio = true })
+end)

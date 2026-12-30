@@ -161,7 +161,7 @@
       "src": "https://github.com/CarsonSlovoka/testing.nvim"
     },
     "video-preview.nvim": {
-      "rev": "7300079ac8305b7551b53db0823601f5274a6107",
+      "rev": "aaef149b4bac324d86ab5d20e6b929948c0a3c51",
       "src": "https://github.com/CarsonSlovoka/video-preview.nvim"
     },
     "vsign.nvim": {
