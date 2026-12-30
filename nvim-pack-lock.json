@@ -53,7 +53,7 @@
       "src": "https://github.com/CarsonSlovoka/helptoc.nvim"
     },
     "image-preview.nvim": {
-      "rev": "e39ef1532c22eed02fd0e8d80fe4f8db210d5553",
+      "rev": "bb952e3f11c74472eda229cf21ff89232f7fefce",
       "src": "https://github.com/CarsonSlovoka/image-preview.nvim"
     },
     "indent-blankline.nvim": {

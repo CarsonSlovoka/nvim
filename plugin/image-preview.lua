@@ -17,7 +17,13 @@ require("image-preview").setup({
   mermaid = {
     -- cache = false, -- 只用memory_cache
     memory_cache_max = 12,
-  }
+  },
+  -- auto = {
+  --   image_exts = {
+  --     "png",
+  --     "webp"
+  --   }
+  -- },
 })
 -- require("image-preview").update(nil, { placement = "center", width = 40 })
 
